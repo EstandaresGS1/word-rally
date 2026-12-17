@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word Rally</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#c8102e,#3d0610);--card:light-dark(#fff6e9,#22100f);--ink:light-dark(#1d0d0a,#fff1de);--on:#fff6e9;--acc:#ffd23f;--mut:light-dark(#7a5a50,#c9a99a);--line:light-dark(#ecd9c3,#4a2a25);--ok:#0a9a5c;--bad:#d62839}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--on);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select,input{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:10px 18px;font-weight:800;background:var(--acc);color:#1d0d0a}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+button.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+input,select{min-height:48px;border-radius:12px;border:2px solid var(--line);padding:8px 12px;background:var(--card);color:var(--ink);width:100%}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 20px;max-width:1240px;margin:auto}
+header h1{font-size:34px;color:var(--on)}
+header h1 span{color:var(--acc)}
+header .tag{opacity:.85;font-weight:700}
+header .code{margin-inline-start:auto;background:var(--acc);color:#1d0d0a;border-radius:12px;padding:6px 14px;font-weight:800}
+main{max-width:1240px;margin:auto;padding:0 16px 40px;display:grid;gap:18px}
+main.host{grid-template-columns:minmax(0,1fr) 320px}
+@media(max-width:900px){main.host{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);color:var(--ink);border-radius:22px;padding:22px;box-shadow:0 8px 0 rgba(0,0,0,.18)}
+.stage{min-height:420px;display:flex;flex-direction:column;gap:16px}
+.mut{color:var(--mut)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.board .h{font-weight:800;font-size:13px;text-align:center;line-height:1.15;padding:6px 2px;border-radius:10px;color:#1d0d0a;display:flex;align-items:center;justify-content:center;min-height:44px}
+.tile{font-family:"Lilita One",sans-serif;font-size:clamp(17px,3vw,30px);min-height:56px;border-radius:12px;color:#1d0d0a;padding:4px}
+.tile.used{opacity:.18;cursor:default}
+.tile.pick{outline:4px solid var(--ink);transform:scale(1.04)}
+.q{font-size:clamp(22px,3.4vw,38px);font-family:"Lilita One",sans-serif;line-height:1.15}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:600px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opt{min-height:72px;font-size:19px;text-align:start;display:flex;gap:12px;align-items:center;color:#fff;border-radius:16px}
+.opt b{background:rgba(0,0,0,.22);border-radius:10px;min-width:36px;height:36px;display:grid;place-items:center}
+.opt.chosen{outline:4px solid var(--ink)}
+.opt.right{background:var(--ok)!important}
+.opt.wrong{opacity:.35}
+.c0{background:#e8590c}.c1{background:#1971c2}.c2{background:#2b8a3e}.c3{background:#862e9c}
+.timer{height:14px;border-radius:9px;background:var(--line);overflow:hidden}
+.timer i{display:block;height:100%;background:var(--bg);width:100%;transition:width .25s linear}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:6px 12px;background:var(--line);font-weight:800;font-size:15px}
+.chip.on{background:var(--ok);color:#fff}
+.badge{display:inline-block;border-radius:99px;padding:4px 12px;font-weight:800;font-size:14px;background:var(--acc);color:#1d0d0a}
+.badge.gold{background:linear-gradient(#ffe27a,#f2b200)}
+ol.lb{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+ol.lb li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--line);font-weight:700}
+ol.lb li .n{width:26px;font-family:"Lilita One",sans-serif;font-size:20px}
+ol.lb li .s{margin-inline-start:auto;font-family:"Lilita One",sans-serif;font-size:20px}
+ol.lb li .d{color:var(--ok);font-weight:800;font-size:14px}
+ol.lb li.me{outline:3px solid var(--bg)}
+.qr{background:#fff;border-radius:16px;padding:12px;display:grid;place-items:center;min-height:200px}
+.qr img,.qr canvas{width:100%;max-width:220px;height:auto}
+.link{font-size:13px;word-break:break-all;color:var(--mut)}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:10px;text-align:center}
+.podium div{border-radius:16px 16px 0 0;color:#1d0d0a;padding:12px 6px;font-weight:800}
+.podium .p1{background:var(--acc);min-height:190px}.podium .p2{background:#d9d9d9;min-height:140px}.podium .p3{background:#e0a46b;min-height:110px}
+.podium .big{font-size:42px;display:block}
+.hero{font-size:clamp(30px,5vw,52px)}
+.res{font-size:44px}
+.msg{background:var(--acc);color:#1d0d0a;border-radius:14px;padding:12px 16px;font-weight:700}
+.rules li{margin-bottom:6px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Word <span>Rally</span></h1>
+  <div class="tag">English party game · GS1 edition</div>
+  <div class="code" id="code" hidden></div>
+</header>
+<main id="main"><section class="card stage"><p class="big hero">Cargando el juego…</p><p class="mut">Conectando con la sala.</p></section></main>
+
+<script src="qrcode.min.js"></script><script src="peerjs.min.js"></script>
+<script>
+{
+// ---------- Question bank: [category, level, question, options (first = correct)] ----------
+const CATS=['ID keys','Barcodes','Data quality','Supply chain','LOGYCA','Business English'];
+const CCOL=['#ffd23f','#6fd3e0','#ff9f7a','#c9a7ff','#7be0a8','#ffb3d6'];
+const BANK=[
+[0,1,"What does GTIN stand for?",["Global Trade Item Number","General Tracking Item Number","Global Transport Identification Network","Generic Trade Inventory Number"]],
+[0,1,"Which GS1 key is used to identify a physical location or a legal entity?",["GLN","GTIN","SSCC","GPC"]],
+[0,2,"The last digit of a GTIN-13 is called the…",["Check digit","Country digit","Serial digit","Batch digit"]],
+[0,2,"Which GS1 key identifies a logistic unit, such as a pallet being shipped?",["SSCC","GLN","GTIN-8","GDTI"]],
+[0,3,"How many digits does an SSCC have?",["18","13","14","8"]],
+[0,3,"The number a GS1 Member Organisation licenses to a company, used to build its keys, is the…",["GS1 Company Prefix","Global Product Code","Check digit","Country Prefix Code only"]],
+[0,4,"Which Application Identifier precedes a batch or lot number?",["(10)","(01)","(17)","(21)"]],
+[0,4,"Which Application Identifier indicates an expiration date?",["(17)","(10)","(00)","(21)"]],
+[1,1,"Which barcode is most commonly scanned at retail checkouts around the world?",["EAN-13","GS1-128","ITF-14","PDF417"]],
+[1,1,"A barcode that stores data in both height and width, like a QR Code, is called…",["A 2D barcode","A linear barcode","A 1D barcode","A stacked label"]],
+[1,2,"Which barcode is widely adopted in the healthcare sector to carry GTIN, batch and expiry date?",["GS1 DataMatrix","EAN-8","UPC-E","ITF-14"]],
+[1,2,"Which symbology is typically printed on logistic labels to encode the SSCC?",["GS1-128","EAN-13","UPC-A","EAN-8"]],
+[1,3,"What is the main goal of GS1 'Sunrise 2027'?",["Retail POS systems able to scan 2D barcodes by the end of 2027","Removing every barcode from packaging by 2027","Replacing GTINs with QR-only codes","Making RFID mandatory in all stores"]],
+[1,3,"Which GS1 standard turns a QR Code into a web link that still carries the GTIN?",["GS1 Digital Link","GS1 Smart Search","GDSN","EPCIS"]],
+[1,4,"Why is the quiet zone around a barcode important?",["It lets the scanner detect where the symbol begins and ends","It stores the check digit","It makes the label look more attractive","It contains the expiry date"]],
+[1,4,"A barcode that was printed too small, below the minimum X-dimension, will most likely…",["Fail verification and scan poorly","Hold more data","Scan faster","Automatically resize"]],
+[2,1,"'Data accuracy' means that the data is…",["Correct and reflects the real product","Stored in the cloud","Written in English","Shared very quickly"]],
+[2,1,"'Completeness' in product data means…",["All the required attributes are filled in","The product is out of stock","The data is encrypted","The packaging is closed"]],
+[2,2,"Which word describes data that is the same across every system and partner?",["Consistent","Obsolete","Redundant","Volatile"]],
+[2,2,"What does GDSN stand for?",["Global Data Synchronisation Network","Global Digital Sales Network","General Data Storage Node","Global Delivery Service Network"]],
+[2,3,"A product's net weight is 500 g but the catalogue says 5 kg. This is an example of…",["Inaccurate data","Timely data","Complete data","Synchronised data"]],
+[2,3,"'Verified by GS1' allows companies to…",["Check that a GTIN is valid and see its core product attributes","Print barcodes for free","Track trucks in real time","Pay invoices online"]],
+[2,4,"GPC is a GS1 standard used to…",["Classify products into a common category hierarchy","Calculate check digits","Print pallet labels","Encrypt product images"]],
+[2,4,"Which statement best describes 'timeliness' of data?",["The data is available and up to date when it is needed","The data never changes","The data is stored for ten years","The data is entered by hand"]],
+[3,1,"A 'pallet' is…",["A flat platform used to move and store goods","A type of invoice","A shipping company","A warehouse manager"]],
+[3,1,"'Lead time' is…",["The time between placing an order and receiving it","The time a leader spends in meetings","The first hour of a work shift","The time to print a label"]],
+[3,2,"'Stock-out' means…",["The product is not available on the shelf or in inventory","The product is sold at a discount","The warehouse is full","The truck has left"]],
+[3,2,"'Traceability' is the ability to…",["Follow the history and location of a product through the supply chain","Draw a product design","Reduce the price of a product","Advertise a product online"]],
+[3,3,"EPCIS is a GS1 standard for sharing…",["Visibility events: what, where, when and why","Product prices","Employee records","Barcode colours"]],
+[3,3,"'Cross-docking' means…",["Moving goods from inbound to outbound trucks with little or no storage","Checking documents twice","Building a new dock","Storing goods for a long time"]],
+[3,4,"A product 'recall' happens when…",["A company asks customers or retailers to return an unsafe or defective product","A customer calls a store twice","A supplier changes the price","A warehouse is reorganised"]],
+[3,4,"The 'bullwhip effect' describes…",["Small changes in consumer demand causing larger swings upstream in the supply chain","Fast delivery by motorbike","Damage to boxes during transport","A sudden drop in fuel prices"]],
+[4,1,"LOGYCA's well-known slogan in English is…",["Collaboration produces results","Data never sleeps","Think global, ship local","Faster than the barcode"]],
+[4,1,"In Colombia, GS1 standards are represented by…",["LOGYCA / ASOCIACIÓN (GS1 Colombia)","The Ministry of Commerce","The Central Bank","The national post office"]],
+[4,2,"LOGYCA / ASOCIACIÓN is…",["A private, not-for-profit organisation","A government ministry","A shipping company","A bank"]],
+[4,2,"LOGYCA / COLABORA is a platform used to…",["Exchange product portfolio information between suppliers and retailers","Book flights for employees","Pay taxes","Hire drivers"]],
+[4,3,"Together with MIT's Center for Transportation and Logistics, LOGYCA created…",["The Latin American Logistics Innovation Center (CLI)","The Global Barcode Museum","The Andean Shipping Port","The Colombian Stock Exchange"]],
+[4,3,"LOGYCA's mission is to contribute to the development of value networks that are…",["Sustainable, resilient and competitive","Cheap, fast and private","Local, small and closed","Digital, secret and exclusive"]],
+[4,4,"Thanks to an agreement with the Ministry of Transport, GS1 standards in Colombia are used to identify…",["Vehicles","Passports","Bank accounts","Phone numbers"]],
+[4,4,"LOGYCA / COLDEX is a tool that measures…",["How ready a value network is for business collaboration","Cold-chain temperatures","Currency exchange rates","Employee attendance"]],
+[5,1,"'Could you please send me the file by Friday?' is a…",["Polite request","Complaint","Warning","Apology"]],
+[5,1,"'I'll get back to you' means…",["I will reply to you later","I will return your money","I am going back home","I disagree with you"]],
+[5,2,"Choose the correct sentence:",["The supplier hasn't sent the data yet.","The supplier didn't sent the data yet.","The supplier hasn't send the data yet.","The supplier not sent the data yet."]],
+[5,2,"'Let's touch base next week' means…",["Let's talk briefly next week","Let's play baseball next week","Let's visit the warehouse","Let's cancel the project"]],
+[5,3,"If the barcodes ___ verified, the retailer wouldn't have rejected the shipment.",["had been","were","have been","would be"]],
+[5,3,"'We need to streamline the process' means we need to…",["Make it simpler and more efficient","Make it longer","Stop it completely","Move it online only"]],
+[5,4,"'The new catalogue is a game changer' means it…",["Significantly transforms the way things are done","Is a video game","Is full of mistakes","Changes every day"]],
+[5,4,"Not only ___ the data, but they also fixed the barcodes.",["did they update","they updated","they did update","updated they"]]
+];
+const BASE=location.href.split('#')[0];let LINK='';
+const QDUR=20,PDUR=25,RDUR=9,MAXT=24;
+const L='ABCD';
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const tid=(c,l)=>c+'-'+l;
+
+let peer=null,conn=null,conns=new Set(),connected=false;const joinId=(location.hash.match(/^#join=([\w-]+)/)||[])[1];
+const LS={get:k=>{try{return JSON.parse(localStorage.getItem('wr_'+k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('wr_'+k,JSON.stringify(v))}catch(e){}}};
+let db=1,me=null,isHost=false,canWrite=true,S=null,P={},myDoc=null,myLoaded=false,stateLoaded=false;
+const rnd=()=>Math.random().toString(36).slice(2,9);let HIST=[],ownerView=false;
+let key='',phaseAt=Date.now(),H={arr:{},step:-1,done:''},wq=Promise.resolve(),pq=Promise.resolve(),autoNext=true,turnsEach=2,err='';
+const main=$('main');
+
+const players=()=>S?Object.entries(P).filter(([,v])=>v&&v.gid===S.gid&&v.name).map(([id,v])=>({id,name:String(v.name).slice(0,24)})):[];
+const nameOf=id=>(S&&S.names&&S.names[id])||(P[id]&&P[id].name)||'Jugador';
+const cap=()=>S&&S.order&&S.order.length?S.order[S.step%S.order.length]:null;
+const ranking=()=>S&&S.order?S.order.map(id=>({id,name:nameOf(id),s:(S.scores||{})[id]||0})).sort((a,b)=>b.s-a.s):[];
+const correctIdx=()=>S&&S.qid!=null?S.perm.indexOf(0):-1;
+
+function board(clickable){
+  const used=new Set(S.used||[]);
+  let h=CATS.map((c,i)=>`<div class="h" style="background:${CCOL[i]}">${esc(c)}</div>`).join('');
+  for(let l=1;l<=4;l++)for(let c=0;c<6;c++){const t=tid(c,l),u=used.has(t);
+    h+=`<button class="tile${u?' used':''}" style="background:${CCOL[c]}" data-tile="${t}" ${u||!clickable?'disabled':''} aria-label="${esc(CATS[c])} ${l*100}">${l*100}</button>`}
+  return `<div class="board">${h}</div>`;
+}
+function lb(showDelta){
+  return `<ol class="lb">${ranking().map((r,i)=>`<li class="${r.id===me?'me':''}"><span class="n">${i+1}</span><span>${esc(r.name)}</span>${showDelta&&S.res&&S.res[r.id]&&S.res[r.id].pts?`<span class="d">+${S.res[r.id].pts}</span>`:''}<span class="s">${r.s}</span></li>`).join('')}</ol>`;
+}
+function podium(){
+  const r=ranking(),o=[r[1],r[0],r[2]],cl=['p2','p1','p3'],pl=['2.º','1.º','3.º'];
+  return `<div class="podium">${o.map((x,i)=>x?`<div class="${cl[i]}"><span class="big">${pl[i]}</span>${esc(x.name)}<br>${x.s} pts</div>`:'<span></span>').join('')}</div>`;
+}
+function qHead(){
+  const c=S.cat,base=S.lvl*100;
+  return `<div class="row"><span class="badge" style="background:${CCOL[c]}">${esc(CATS[c])} · ${base}</span>${S.gold?'<span class="badge gold">Casilla dorada: puntos x2</span>':''}<span class="mut">Turno de <b>${esc(nameOf(cap()))}</b> (capitán: puntos x2)</span><span class="mut" style="margin-inline-start:auto">Pregunta ${S.step+1} de ${S.total}</span></div>`;
+}
+function opts(sel,reveal,clickable){
+  const ci=correctIdx(),q=BANK[S.qid];
+  return `<div class="opts">${S.perm.map((p,i)=>`<button class="opt c${i}${sel===i?' chosen':''}${reveal?(i===ci?' right':' wrong'):''}" data-opt="${i}" ${clickable?'':'disabled'}><b>${L[i]}</b><span>${esc(q[3][p])}</span></button>`).join('')}</div>`;
+}
+const timerBar=()=>`<div class="timer"><i id="bar"></i></div>`;
+
+// ---------------- HOST ----------------
+function renderHost(){
+  main.className='host';
+  const ps=players(),ph=S?S.phase:'none';
+  let st='';
+  if(!S||ph==='lobby'){
+    st=`<h2 class="hero">¡Únete a la partida!</h2>
+    <p>Escanea el código QR o abre el link desde tu celular, escribe tu nombre y espera a que empiece el juego.</p>
+    <div id="lobby" class="row"></div>
+    <div class="row"><label for="turns"><b>Turnos por jugador</b></label><select id="turns" style="width:auto">${[1,2,3].map(n=>`<option ${n===turnsEach?'selected':''}>${n}</option>`).join('')}</select>
+    <button id="start" ${ps.length?'':'disabled'}>Empezar partida</button></div>
+    <p class="mut" id="est"></p>
+    <details><summary><b>Cómo se juega</b></summary><ul class="rules">
+    <li>En cada turno, un capitán elige una casilla del tablero (categoría y puntaje).</li>
+    <li>Todos responden la pregunta en 20 segundos. Mientras más rápido, más puntos extra.</li>
+    <li>El capitán gana el doble si acierta. Hay 2 casillas doradas escondidas que duplican los puntos para todos.</li>
+    <li>Al final se muestra el podio con las posiciones.</li></ul></details>`;
+  }else if(ph==='pick'){
+    st=`<div class="row"><h2>Turno de ${esc(nameOf(cap()))}</h2><span class="mut" style="margin-inline-start:auto">Pregunta ${S.step+1} de ${S.total}</span></div>
+    <p class="mut">El capitán elige una casilla en su celular (o tócala aquí). Si nadie elige en ${PDUR} s, se escoge una al azar.</p>${timerBar()}${board(true)}`;
+  }else if(ph==='question'){
+    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${timerBar()}${opts(-1,false,false)}<div class="row" id="answered"></div><div class="row"><button class="ghost" id="close">Cerrar respuestas</button></div>`;
+  }else if(ph==='reveal'){
+    const ok=S.order.filter(id=>S.res&&S.res[id]&&S.res[id].ok).length;
+    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${opts(-1,true,false)}<p class="big" style="font-size:26px">${ok} de ${S.order.length} acertaron</p>
+    <div class="row"><button id="next">${S.step+1>=S.total?'Ver resultados finales':'Siguiente turno'}</button><label class="row"><input type="checkbox" id="auto" style="width:24px;min-height:24px" ${autoNext?'checked':''}> Avanzar solo</label></div>`;
+  }else if(ph==='final'){
+    st=`<h2 class="hero">¡Resultados finales!</h2>${podium()}${lb(false)}`;
+  }
+  main.innerHTML=`<section class="card stage">${st}${err?`<p class="msg">${esc(err)}</p>`:''}</section>
+  <aside class="card" style="display:grid;gap:14px;align-content:start">
+    <h3 style="font-size:24px">Conéctate</h3><div class="qr" id="qr"></div>
+    <div class="link">${esc(LINK)}</div><button class="ghost" id="copy">Copiar link</button>
+    ${S&&S.order&&ph!=='lobby'?`<h3 style="font-size:24px">Posiciones</h3>${lb(ph==='reveal')}`:''}
+    <div class="row">${S?`<button class="ghost" id="back" ${HIST.length?'':'disabled'} title="Vuelve al tablero o a la sala anterior y deshace los puntos de esa pregunta">← Retroceder</button>`:''}<button class="ghost" id="newg">${S?'Nueva partida':'Abrir sala'}</button></div>
+  </aside>`;
+  if(!LINK)$('qr').textContent='Preparando el código de la sala…';
+  else if(typeof QRCode==='function'){try{new QRCode($('qr'),{text:LINK,width:220,height:220,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}
+  else $('qr').textContent='Código QR no disponible: comparte el link.';
+  updateHostLive();
+}
+function updateHostLive(){
+  const ps=players();
+  if($('lobby'))$('lobby').innerHTML=ps.length?ps.map(p=>`<span class="chip on">${esc(p.name)}</span>`).join(''):'<span class="mut">Aún no hay jugadores conectados.</span>';
+  if($('start'))$('start').disabled=!ps.length;
+  if($('est')){const n=Math.min(ps.length*turnsEach,MAXT);$('est').textContent=ps.length?`${n} preguntas, unos ${Math.ceil(n*55/60)} minutos.`:''}
+  if($('answered')&&S.order)$('answered').innerHTML=S.order.map(id=>{const a=P[id]&&P[id].ans;const d=a&&a.q===S.qn;return `<span class="chip${d?' on':''}">${esc(nameOf(id))}</span>`}).join('');
+}
+function save(n,noHist){
+  if(!noHist&&S){HIST.push(S);if(HIST.length>40)HIST.shift()}
+  S=n;onStateChange();
+  LS.set('state',S);broadcast();
+}
+function back(){
+  while(HIST.length){const p=HIST.pop();if(p.phase==='pick'||p.phase==='lobby'){err='';save({...p,pn:rnd()},true);return}}
+}
+function newGame(){
+  const gid=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');
+  save({gid,phase:'lobby'});
+}
+function startGame(){
+  const ps=shuffle(players());if(!ps.length)return;
+  const all=[];for(let c=0;c<6;c++)for(let l=1;l<=4;l++)all.push(tid(c,l));
+  const names={},scores={};ps.forEach(p=>{names[p.id]=p.name;scores[p.id]=0});
+  save({gid:S.gid,phase:'pick',order:ps.map(p=>p.id),names,scores,step:0,total:Math.min(ps.length*turnsEach,MAXT),used:[],goldTiles:shuffle(all).slice(0,2),pn:rnd()});
+}
+function choose(t){
+  if(!S||S.phase!=='pick'||(S.used||[]).includes(t))return;
+  const [c,l]=t.split('-').map(Number);
+  const cand=BANK.map((q,i)=>[q,i]).filter(([q])=>q[0]===c&&q[1]===l);
+  const qid=cand[Math.random()*cand.length|0][1];
+  H.arr={};
+  save({...S,qn:rnd(),phase:'question',tile:t,cat:c,lvl:l,qid,perm:shuffle([0,1,2,3]),gold:(S.goldTiles||[]).includes(t),used:[...(S.used||[]),t],res:null});
+}
+function reveal(){
+  if(!S||S.phase!=='question')return;
+  const ci=correctIdx(),base=S.lvl*100,c=cap(),scores={...S.scores},res={},D=QDUR*1000;
+  S.order.forEach(id=>{const a=P[id]&&P[id].ans,ans=a&&a.q===S.qn?a.c:null,ok=ans===ci;
+    const t=H.arr[id]??D,bonus=Math.round(base*.5*Math.max(0,1-t/D));
+    const pts=ok?(base+bonus)*(id===c?2:1)*(S.gold?2:1):0;scores[id]=(scores[id]||0)+pts;res[id]={ok,pts,c:ans}});
+  save({...S,phase:'reveal',scores,res});
+}
+function next(){
+  if(!S||S.phase!=='reveal')return;
+  const step=S.step+1;
+  save(step>=S.total?{...S,phase:'final'}:{...S,phase:'pick',step,res:null,pn:rnd()});
+}
+function hostTick(){
+  if(!S||!stateLoaded)return;
+  const el=Date.now()-phaseAt,k=S.phase+S.step;
+  if(S.phase==='pick'){const c=cap(),p=P[c]&&P[c].pick;
+    if(p&&p.q===S.pn)return choose(p.t);
+    if(el>PDUR*1000&&H.done!==k){H.done=k;const free=[];for(let c=0;c<6;c++)for(let l=1;l<=4;l++)if(!(S.used||[]).includes(tid(c,l)))free.push(tid(c,l));choose(free[Math.random()*free.length|0])}}
+  if(S.phase==='question'){
+    S.order.forEach(id=>{const a=P[id]&&P[id].ans;if(a&&a.q===S.qn&&H.arr[id]==null)H.arr[id]=el});
+    if(el>QDUR*1000||S.order.every(id=>H.arr[id]!=null))reveal();}
+  if(S.phase==='reveal'&&autoNext&&el>RDUR*1000)next();
+}
+
+// ---------------- PLAYER ----------------
+function renderPlayer(){
+  main.className='';
+  const ph=S?S.phase:'none',joined=myDoc&&S&&myDoc.gid===S.gid&&myDoc.name,inGame=S&&S.order&&S.order.includes(me);
+  let st='';
+  if(!joinId)st=`<h2 class="hero">Falta el código de la sala</h2><p>Escanea el QR que aparece en la pantalla del anfitrión.</p>`;
+  else if(!connected)st=`<h2 class="hero">Conectando con la sala…</h2><p class="mut">Si esto tarda más de 20 segundos, revisa que la pantalla del anfitrión siga abierta y vuelve a escanear el QR.</p>`;
+  else if(!canWrite)st=`<h2 class="hero">Solo lectura</h2><p>Tu acceso a esta página no permite jugar. Pide al anfitrión que te comparta la página con permiso de <b>Colaborador</b>.</p>`;
+  else if(!S)st=`<h2 class="hero">Sala cerrada</h2><p>El anfitrión aún no ha abierto la sala. Espera un momento en esta pantalla.</p>`;
+  else if(ph==='lobby'&&!joined)st=`<h2 class="hero">¡Bienvenido a Word Rally!</h2><p>Escribe tu nombre para entrar a la sala <b>${esc(S.gid)}</b>.</p>
+    <form id="join" class="row"><input id="nm" maxlength="20" autocomplete="nickname" placeholder="Tu nombre" value="${esc(myDoc&&myDoc.name||'')}" required><button>Entrar</button></form><p class="mut">Tu nombre y tus puntos se muestran a los demás jugadores.</p>`;
+  else if(ph==='lobby')st=`<h2 class="hero">¡Listo, ${esc(myDoc.name)}!</h2><p>Espera a que el anfitrión empiece la partida.</p><div id="lobby" class="row"></div><button class="ghost" id="rename">Cambiar nombre</button>`;
+  else if(!inGame)st=`<h2 class="hero">Partida en curso</h2><p>Esta partida ya empezó. Podrás unirte en la próxima.</p>${lb(false)}`;
+  else if(ph==='pick'){const mine=cap()===me;
+    st=mine?`<h2 class="hero">¡Es tu turno, capitán!</h2><p>Elige una casilla. Si aciertas ganas el doble.</p>${timerBar()}${board(true)}`
+      :`<h2>${esc(nameOf(cap()))} está eligiendo…</h2><p class="mut">Prepárate para responder.</p>${board(false)}`;}
+  else if(ph==='question'){const a=myDoc&&myDoc.ans,sel=a&&a.q===S.qn?a.c:-1;
+    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${timerBar()}${opts(sel,false,sel<0)}<p class="mut" id="sent">${sel<0?'Toca tu respuesta.':'Respuesta enviada. Espera a los demás.'}</p>`;}
+  else if(ph==='reveal'){const r=S.res&&S.res[me]||{};
+    st=`<p class="big res" style="color:${r.ok?'var(--ok)':'var(--bad)'}">${r.ok?'¡Correcto! +'+r.pts:(r.c==null?'Sin respuesta':'Incorrecto')}</p>${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${opts(r.c??-1,true,false)}${lb(true)}`;}
+  else if(ph==='final'){const pos=ranking().findIndex(r=>r.id===me)+1;
+    st=`<h2 class="hero">${pos===1?'¡Ganaste!':'Quedaste en el puesto '+pos}</h2>${podium()}${lb(false)}`;}
+  main.innerHTML=`<section class="card stage">${st}${err?`<p class="msg">${esc(err)}</p>`:''}${ownerView?'<a href="#" class="link" id="tohost">← Volver a la pantalla del anfitrión</a>':''}</section>`;
+  updatePlayerLive();
+}
+function updatePlayerLive(){
+  if($('lobby'))$('lobby').innerHTML=players().map(p=>`<span class="chip on">${esc(p.name)}</span>`).join('');
+}
+function writeMe(){
+  LS.set('me',myDoc);
+  if(conn&&conn.open){try{conn.send({t:'me',id:me,d:myDoc});if(err){err='';render()}}catch(e){err='No se pudo enviar. Revisa tu conexión.';render()}}
+  else{err='Sin conexión con la sala. Reintentando…';render()}
+}
+
+// ---------------- common ----------------
+function render(){
+  $('code').hidden=!S;if(S)$('code').textContent='Sala '+S.gid;
+  (isHost?renderHost:renderPlayer)();
+}
+function onStateChange(){
+  const joined=myDoc&&S&&myDoc.gid===S.gid;
+  const k=[S?S.gid:'',S?S.phase:'none',S?S.step:'',joined?1:0,canWrite,db?1:0,myDoc&&myDoc.ans&&S&&myDoc.ans.q===S.qn?1:0].join('|');
+  if(k!==key){const pk=key.split('|').slice(0,3).join('|'),nk=k.split('|').slice(0,3).join('|');if(pk!==nk)phaseAt=Date.now();key=k;render()}
+  else isHost?updateHostLive():updatePlayerLive();
+}
+function tick(){
+  const b=$('bar');
+  if(b&&S){const d=S.phase==='pick'?PDUR:QDUR;b.style.width=Math.max(0,100-(Date.now()-phaseAt)/(d*10))+'%'}
+  if(isHost)hostTick();
+}
+setInterval(tick,250);
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,a');if(!t)return;
+  if(t.id==='newg')return newGame();
+  if(t.id==='back')return back();
+  if(t.id==='tohost'){e.preventDefault();location.hash='';return}
+  if(t.id==='start')return startGame();
+  if(t.id==='next')return next();
+  if(t.id==='close')return reveal();
+  if(t.id==='rename'){myDoc={...myDoc,gid:''};key='';render();return}
+  if(t.id==='copy'){navigator.clipboard?.writeText(LINK).then(()=>{t.textContent='¡Copiado!'},()=>{t.textContent='Copia el link de arriba'});return}
+  if(t.dataset.tile){
+    if(isHost)return choose(t.dataset.tile);
+    if(cap()===me&&S.phase==='pick'){myDoc={...myDoc,pick:{q:S.pn,t:t.dataset.tile}};document.querySelectorAll('.tile').forEach(x=>x.disabled=true);t.classList.add('pick');writeMe()}
+    return}
+  if(t.dataset.opt!=null&&!isHost&&S&&S.phase==='question'){
+    const c=+t.dataset.opt;myDoc={...myDoc,ans:{q:S.qn,c}};writeMe();onStateChange()}
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='turns'){turnsEach=+e.target.value;updateHostLive()}
+  if(e.target.id==='auto'){autoNext=e.target.checked;phaseAt=Date.now()}
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='join'){const n=$('nm').value.trim().slice(0,20);if(!n||!S)return;myDoc={name:n,gid:S.gid,ans:null,pick:null};writeMe();onStateChange()}
+});
+function broadcast(){
+  if(!isHost)return;
+  const msg={t:'s',S,L:players()};
+  conns.forEach(c=>{if(c.open)try{c.send(msg)}catch(e){}});
+}
+const clean=d=>d&&typeof d==='object'?{name:String(d.name||'').slice(0,20),gid:String(d.gid||''),
+  ans:d.ans&&typeof d.ans==='object'?{q:String(d.ans.q),c:d.ans.c|0}:null,
+  pick:d.pick&&typeof d.pick==='object'?{q:String(d.pick.q),t:String(d.pick.t)}:null}:null;
+const rid=()=>rnd()+rnd();
+function startHost(){
+  isHost=true;S=LS.get('state');P=LS.get('players')||{};stateLoaded=true;
+  let id=LS.get('host');if(!id){id='wordrally-'+rid();LS.set('host',id)}
+  peer=new Peer(id);
+  peer.on('open',pid=>{LINK=BASE+'#join='+pid;err='';key='';render()});
+  peer.on('connection',c=>{
+    c.on('open',()=>{conns.add(c);c.send({t:'s',S,L:players()})});
+    c.on('data',m=>{if(m&&m.t==='me'&&typeof m.id==='string'&&m.id.length<40){const d=clean(m.d);if(d){P[m.id]=d;LS.set('players',P);onStateChange();broadcast()}}});
+    c.on('close',()=>conns.delete(c));c.on('error',()=>conns.delete(c));
+  });
+  peer.on('disconnected',()=>{setTimeout(()=>{try{peer.reconnect()}catch(e){}},1500)});
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'){LS.set('host',null);err='Este código de sala estaba ocupado. Recarga la página para crear uno nuevo.'}
+    else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error')err='Sin conexión al servidor de enlace. Revisa el internet de esta pantalla.';
+    else return;render()});
+  render();
+}
+function startPlayer(){
+  isHost=false;me=LS.get('pid');if(!me){me=rid();LS.set('pid',me)}
+  myDoc=LS.get('me');myLoaded=true;
+  peer=new Peer();
+  const connect=()=>{
+    if(conn&&conn.open)return;
+    conn=peer.connect(joinId,{reliable:true});
+    conn.on('open',()=>{connected=true;err='';if(myDoc)conn.send({t:'me',id:me,d:myDoc});key='';render()});
+    conn.on('data',m=>{if(m&&m.t==='s'){S=m.S||null;stateLoaded=true;const n={};(m.L||[]).forEach(x=>{n[x.id]={name:x.name,gid:S&&S.gid}});P=n;onStateChange()}});
+    const lost=()=>{if(connected){connected=false;key='';render()}setTimeout(connect,2500)};
+    conn.on('close',lost);conn.on('error',lost);
+  };
+  peer.on('open',connect);
+  peer.on('disconnected',()=>{setTimeout(()=>{try{peer.reconnect()}catch(e){}},1500)});
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){connected=false;key='';render();setTimeout(connect,3000)}});
+  setInterval(()=>{if(!connected&&peer.open&&(!conn||!conn.open))connect()},6000);
+  render();
+}
+if(typeof Peer!=='function'){main.innerHTML='<section class="card stage"><h2 class="hero">No se pudo cargar el juego</h2><p>Recarga la página.</p></section>'}
+else if(joinId)startPlayer();else startHost();
+}
+</script>
+</body>
+</html>

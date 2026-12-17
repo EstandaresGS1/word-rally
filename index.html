@@ -78,7 +78,7 @@ ol.lb li.me{outline:3px solid var(--bg)}
 </header>
 <main id="main"><section class="card stage"><p class="big hero">Cargando el juego…</p><p class="mut">Conectando con la sala.</p></section></main>
 
-<script src="qrcode.min.js"></script><script src="peerjs.min.js"></script>
+<script src="qrcode.min.js"></script><script src="mqtt.min.js"></script>
 <script>
 {
 // ---------- Question bank: [category, level, question, options (first = correct)] ----------
@@ -212,7 +212,7 @@ function renderHost(){
   main.innerHTML=`<section class="card stage">${st}${err?`<p class="msg">${esc(err)}</p>`:''}</section>
   <aside class="card" style="display:grid;gap:14px;align-content:start">
     <h3 style="font-size:24px">Conéctate</h3><div class="qr" id="qr"></div>
-    <div class="link">${esc(LINK)}</div><button class="ghost" id="copy">Copiar link</button>
+    <div class="link">${esc(LINK)}</div><div class="mut" id="net" style="font-size:14px"></div><button class="ghost" id="copy">Copiar link</button>
     ${S&&S.order&&ph!=='lobby'?`<h3 style="font-size:24px">Posiciones</h3>${lb(ph==='reveal')}`:''}
     <div class="row">${S?`<button class="ghost" id="back" ${HIST.length?'':'disabled'} title="Vuelve al tablero o a la sala anterior y deshace los puntos de esa pregunta">← Retroceder</button>`:''}<button class="ghost" id="newg">${S?'Nueva partida':'Abrir sala'}</button></div>
   </aside>`;
@@ -285,7 +285,7 @@ function renderPlayer(){
   const ph=S?S.phase:'none',joined=myDoc&&S&&myDoc.gid===S.gid&&myDoc.name,inGame=S&&S.order&&S.order.includes(me);
   let st='';
   if(!joinId)st=`<h2 class="hero">Falta el código de la sala</h2><p>Escanea el QR que aparece en la pantalla del anfitrión.</p>`;
-  else if(!connected)st=`<h2 class="hero">Conectando con la sala…</h2><p class="mut">Si esto tarda más de 20 segundos, revisa que la pantalla del anfitrión siga abierta y vuelve a escanear el QR.</p>`;
+  else if(!connected)st=`<h2 class="hero">Conectando con la sala…</h2><p class="mut">Si esto tarda más de 20 segundos, revisa que la pantalla del anfitrión siga abierta y vuelve a escanear el QR.</p><p class="mut" id="net"></p>`;
   else if(!canWrite)st=`<h2 class="hero">Solo lectura</h2><p>Tu acceso a esta página no permite jugar. Pide al anfitrión que te comparta la página con permiso de <b>Colaborador</b>.</p>`;
   else if(!S)st=`<h2 class="hero">Sala cerrada</h2><p>El anfitrión aún no ha abierto la sala. Espera un momento en esta pantalla.</p>`;
   else if(ph==='lobby'&&!joined)st=`<h2 class="hero">¡Bienvenido a Word Rally!</h2><p>Escribe tu nombre para entrar a la sala <b>${esc(S.gid)}</b>.</p>
@@ -309,14 +309,15 @@ function updatePlayerLive(){
 }
 function writeMe(){
   LS.set('me',myDoc);
-  if(conn&&conn.open){try{conn.send({t:'me',id:me,d:myDoc});if(err){err='';render()}}catch(e){err='No se pudo enviar. Revisa tu conexión.';render()}}
-  else{err='Sin conexión con la sala. Reintentando…';render()}
+  if(!pub('/p',{id:me,d:myDoc})){err='Sin conexión con la sala. Reintentando…';render()}
+  else if(err){err='';render()}
 }
 
 // ---------------- common ----------------
 function render(){
   $('code').hidden=!S;if(S)$('code').textContent='Sala '+S.gid;
   (isHost?renderHost:renderPlayer)();
+  if(clients.length)status();
 }
 function onStateChange(){
   const joined=myDoc&&S&&myDoc.gid===S.gid;
@@ -356,10 +357,24 @@ document.addEventListener('submit',e=>{
   e.preventDefault();
   if(e.target.id==='join'){const n=$('nm').value.trim().slice(0,20);if(!n||!S)return;myDoc={name:n,gid:S.gid,ans:null,pick:null};writeMe();onStateChange()}
 });
+const BROKERS=[
+  {url:'wss://public.cloud.shiftr.io',username:'public',password:'public'},
+  {url:'wss://broker.emqx.io:8084/mqtt'},
+  {url:'wss://broker.hivemq.com:8884/mqtt'}];
+let clients=[],ver=0,lastV=0,T='';
+const ok=()=>clients.filter(c=>c.connected);
+function pub(sub,obj,retain){const cs=ok();const b=JSON.stringify(obj);cs.forEach(c=>{try{c.publish(T+sub,b,{qos:0,retain:!!retain})}catch(e){}});return cs.length>0}
+function linkUp(onConn,onMsg){
+  clients=BROKERS.map(b=>{const c=mqtt.connect(b.url,{username:b.username,password:b.password,clientId:'wr_'+rid(),keepalive:30,reconnectPeriod:3000,connectTimeout:8000,clean:true});
+    c.on('connect',()=>onConn(c));c.on('message',(t,m)=>{let o;try{o=JSON.parse(m.toString())}catch(e){return}onMsg(t,o)});
+    c.on('close',()=>status());c.on('error',()=>{});return c});
+}
+function status(){const n=ok().length;const el=$('net');if(el)el.textContent=n?`Conectado (${n}/${BROKERS.length} servidores)`:'Sin conexión, reintentando…';
+  if(!isHost){const was=connected;connected=n>0&&lastV>0;if(was!==connected){key='';render()}}}
 function broadcast(){
-  if(!isHost)return;
-  const msg={t:'s',S,L:players()};
-  conns.forEach(c=>{if(c.open)try{c.send(msg)}catch(e){}});
+  if(!isHost||!T)return;
+  ver=Math.max(ver+1,Date.now());
+  pub('/s',{t:'s',v:ver,S,L:players()},true);
 }
 const clean=d=>d&&typeof d==='object'?{name:String(d.name||'').slice(0,20),gid:String(d.gid||''),
   ans:d.ans&&typeof d.ans==='object'?{q:String(d.ans.q),c:d.ans.c|0}:null,
@@ -367,40 +382,28 @@ const clean=d=>d&&typeof d==='object'?{name:String(d.name||'').slice(0,20),gid:S
 const rid=()=>rnd()+rnd();
 function startHost(){
   isHost=true;S=LS.get('state');P=LS.get('players')||{};stateLoaded=true;
-  let id=LS.get('host');if(!id){id='wordrally-'+rid();LS.set('host',id)}
-  peer=new Peer(id);
-  peer.on('open',pid=>{LINK=BASE+'#join='+pid;err='';key='';render()});
-  peer.on('connection',c=>{
-    c.on('open',()=>{conns.add(c);c.send({t:'s',S,L:players()})});
-    c.on('data',m=>{if(m&&m.t==='me'&&typeof m.id==='string'&&m.id.length<40){const d=clean(m.d);if(d){P[m.id]=d;LS.set('players',P);onStateChange();broadcast()}}});
-    c.on('close',()=>conns.delete(c));c.on('error',()=>conns.delete(c));
-  });
-  peer.on('disconnected',()=>{setTimeout(()=>{try{peer.reconnect()}catch(e){}},1500)});
-  peer.on('error',e=>{
-    if(e.type==='unavailable-id'){LS.set('host',null);err='Este código de sala estaba ocupado. Recarga la página para crear uno nuevo.'}
-    else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error')err='Sin conexión al servidor de enlace. Revisa el internet de esta pantalla.';
-    else return;render()});
+  let id=LS.get('room');if(!id){id=rid()+rid();LS.set('room',id)}
+  T='wordrally1/'+id;LINK=BASE+'#join='+id;
+  linkUp(c=>{c.subscribe(T+'/p');status();broadcast()},(t,m)=>{
+    if(t===T+'/p'&&m&&typeof m.id==='string'&&m.id.length<40){const d=clean(m.d);if(!d)return;
+      const prev=JSON.stringify(P[m.id]);if(prev===JSON.stringify(d))return;
+      P[m.id]=d;LS.set('players',P);onStateChange();broadcast()}});
+  setInterval(()=>{if(ok().length)broadcast()},15000);
   render();
 }
 function startPlayer(){
   isHost=false;me=LS.get('pid');if(!me){me=rid();LS.set('pid',me)}
-  myDoc=LS.get('me');myLoaded=true;
-  peer=new Peer();
-  const connect=()=>{
-    if(conn&&conn.open)return;
-    conn=peer.connect(joinId,{reliable:true});
-    conn.on('open',()=>{connected=true;err='';if(myDoc)conn.send({t:'me',id:me,d:myDoc});key='';render()});
-    conn.on('data',m=>{if(m&&m.t==='s'){S=m.S||null;stateLoaded=true;const n={};(m.L||[]).forEach(x=>{n[x.id]={name:x.name,gid:S&&S.gid}});P=n;onStateChange()}});
-    const lost=()=>{if(connected){connected=false;key='';render()}setTimeout(connect,2500)};
-    conn.on('close',lost);conn.on('error',lost);
-  };
-  peer.on('open',connect);
-  peer.on('disconnected',()=>{setTimeout(()=>{try{peer.reconnect()}catch(e){}},1500)});
-  peer.on('error',e=>{if(e.type==='peer-unavailable'){connected=false;key='';render();setTimeout(connect,3000)}});
-  setInterval(()=>{if(!connected&&peer.open&&(!conn||!conn.open))connect()},6000);
+  myDoc=LS.get('me');myLoaded=true;T='wordrally1/'+joinId;
+  linkUp(c=>{c.subscribe(T+'/s');status();if(myDoc)c.publish(T+'/p',JSON.stringify({id:me,d:myDoc}))},(t,m)=>{
+    if(t!==T+'/s'||!m||m.t!=='s'||!(m.v>lastV))return;
+    lastV=m.v;S=m.S||null;stateLoaded=true;const n={};(m.L||[]).forEach(x=>{n[x.id]={name:x.name,gid:S&&S.gid}});P=n;
+    if(!connected){connected=true;err='';key=''}
+    if(myDoc&&S&&myDoc.gid===S.gid&&!n[me]&&S.phase==='lobby')pub('/p',{id:me,d:myDoc});
+    onStateChange()});
+  setInterval(status,3000);
   render();
 }
-if(typeof Peer!=='function'){main.innerHTML='<section class="card stage"><h2 class="hero">No se pudo cargar el juego</h2><p>Recarga la página.</p></section>'}
+if(typeof mqtt!=='object'&&typeof mqtt!=='function'){main.innerHTML='<section class="card stage"><h2 class="hero">No se pudo cargar el juego</h2><p>Recarga la página.</p></section>'}
 else if(joinId)startPlayer();else startHost();
 }
 </script>

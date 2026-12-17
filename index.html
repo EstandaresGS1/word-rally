@@ -389,7 +389,7 @@ function startHost(){
       const prev=JSON.stringify(P[m.id]);if(prev===JSON.stringify(d))return;
       P[m.id]=d;LS.set('players',P);onStateChange();broadcast()}});
   setInterval(()=>{if(ok().length)broadcast()},15000);
-  render();
+  if(!S)newGame();else render();
 }
 function startPlayer(){
   isHost=false;me=LS.get('pid');if(!me){me=rid();LS.set('pid',me)}

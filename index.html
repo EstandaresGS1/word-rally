@@ -180,7 +180,8 @@ function opts(sel,reveal,clickable){
 }
 const timerBar=()=>`<div class="row"><div class="timer" style="flex:1"><i id="bar"></i></div><b class="big" id="secs" style="font-size:28px;min-width:56px;text-align:end">${QDUR}</b></div>`;
 function wheel(size){
-  const ids=S.order,n=ids.length,seg=360/n,idx=Math.max(0,ids.indexOf(cap()));
+  const R=S.order.length,r0=Math.floor(S.step/R)*R,left=new Set(S.queue.slice(S.step,r0+R));
+  const ids=S.order.filter(id=>left.has(id)),n=ids.length,seg=360/n,idx=Math.max(0,ids.indexOf(cap()));
   const pt=(a,r)=>[(Math.sin(a*Math.PI/180)*r).toFixed(3),(-Math.cos(a*Math.PI/180)*r).toFixed(3)];
   const sl=ids.map((id,i)=>{const a0=i*seg,a1=a0+seg,m=a0+seg/2,[x0,y0]=pt(a0,1),[x1,y1]=pt(a1,1),[tx,ty]=pt(m,.6);
     const path=n===1?'<circle r="1"':`<path d="M0 0L${x0} ${y0}A1 1 0 ${seg>180?1:0} 1 ${x1} ${y1}Z"`;
@@ -209,7 +210,8 @@ function renderHost(){
     <li>Hay 2 casillas doradas escondidas que duplican los puntos.</li>
     <li>Al final se muestra el podio con las posiciones.</li></ul></details>`;
   }else if(ph==='spin'){
-    st=`<div class="row"><h2>¿A quién le toca?</h2><span class="mut" style="margin-inline-start:auto">Pregunta ${S.step+1} de ${S.total}</span></div>${wheel(380)}<p class="big" id="spinres" style="font-size:30px;text-align:center;visibility:hidden">¡Le toca a ${esc(nameOf(cap()))}!</p>`;
+    const R=S.order.length,rn=Math.floor(S.step/R),r0=rn*R,done=S.queue.slice(r0,S.step);
+    st=`<div class="row"><h2>¿A quién le toca?</h2><span class="mut" style="margin-inline-start:auto">Ronda ${rn+1} de ${Math.ceil(S.total/R)} · Pregunta ${S.step+1} de ${S.total}</span></div>${wheel(380)}${done.length?`<p class="mut" style="text-align:center">Ya respondieron en esta ronda: ${done.map(id=>esc(nameOf(id))).join(', ')}</p>`:''}<p class="big" id="spinres" style="font-size:30px;text-align:center;visibility:hidden">¡Le toca a ${esc(nameOf(cap()))}!</p>`;
   }else if(ph==='pick'){
     st=`<div class="row"><h2>Turno de ${esc(nameOf(cap()))}</h2><span class="mut" style="margin-inline-start:auto">Pregunta ${S.step+1} de ${S.total}</span></div>
     <p class="mut">${esc(nameOf(cap()))} elige una casilla en su celular (o tócala aquí).</p>${board(true)}`;

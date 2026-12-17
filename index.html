@@ -135,7 +135,7 @@ const BANK=[
 [5,4,"Not only ___ the data, but they also fixed the barcodes.",["did they update","they updated","they did update","updated they"]]
 ];
 const BASE=location.href.split('#')[0];let LINK='';
-const QDUR=20,PDUR=25,RDUR=9,MAXT=24;
+const QDUR=60,SPIN=6,RDUR=9,MAXT=24;
 const L='ABCD';
 
 const $=i=>document.getElementById(i);
@@ -152,7 +152,7 @@ const main=$('main');
 
 const players=()=>S?Object.entries(P).filter(([,v])=>v&&v.gid===S.gid&&v.name).map(([id,v])=>({id,name:String(v.name).slice(0,24)})):[];
 const nameOf=id=>(S&&S.names&&S.names[id])||(P[id]&&P[id].name)||'Jugador';
-const cap=()=>S&&S.order&&S.order.length?S.order[S.step%S.order.length]:null;
+const cap=()=>S&&S.queue?S.queue[S.step]:null;
 const ranking=()=>S&&S.order?S.order.map(id=>({id,name:nameOf(id),s:(S.scores||{})[id]||0})).sort((a,b)=>b.s-a.s):[];
 const correctIdx=()=>S&&S.qid!=null?S.perm.indexOf(0):-1;
 
@@ -172,13 +172,24 @@ function podium(){
 }
 function qHead(){
   const c=S.cat,base=S.lvl*100;
-  return `<div class="row"><span class="badge" style="background:${CCOL[c]}">${esc(CATS[c])} · ${base}</span>${S.gold?'<span class="badge gold">Casilla dorada: puntos x2</span>':''}<span class="mut">Turno de <b>${esc(nameOf(cap()))}</b> (capitán: puntos x2)</span><span class="mut" style="margin-inline-start:auto">Pregunta ${S.step+1} de ${S.total}</span></div>`;
+  return `<div class="row"><span class="badge" style="background:${CCOL[c]}">${esc(CATS[c])} · ${base}</span>${S.gold?'<span class="badge gold">Casilla dorada: puntos x2</span>':''}<span class="mut">Responde <b>${esc(nameOf(cap()))}</b></span><span class="mut" style="margin-inline-start:auto">Pregunta ${S.step+1} de ${S.total}</span></div>`;
 }
 function opts(sel,reveal,clickable){
   const ci=correctIdx(),q=BANK[S.qid];
   return `<div class="opts">${S.perm.map((p,i)=>`<button class="opt c${i}${sel===i?' chosen':''}${reveal?(i===ci?' right':' wrong'):''}" data-opt="${i}" ${clickable?'':'disabled'}><b>${L[i]}</b><span>${esc(q[3][p])}</span></button>`).join('')}</div>`;
 }
-const timerBar=()=>`<div class="timer"><i id="bar"></i></div>`;
+const timerBar=()=>`<div class="row"><div class="timer" style="flex:1"><i id="bar"></i></div><b class="big" id="secs" style="font-size:28px;min-width:56px;text-align:end">${QDUR}</b></div>`;
+function wheel(size){
+  const ids=S.order,n=ids.length,seg=360/n,idx=Math.max(0,ids.indexOf(cap()));
+  const pt=(a,r)=>[(Math.sin(a*Math.PI/180)*r).toFixed(3),(-Math.cos(a*Math.PI/180)*r).toFixed(3)];
+  const sl=ids.map((id,i)=>{const a0=i*seg,a1=a0+seg,m=a0+seg/2,[x0,y0]=pt(a0,1),[x1,y1]=pt(a1,1),[tx,ty]=pt(m,.6);
+    const path=n===1?'<circle r="1"':`<path d="M0 0L${x0} ${y0}A1 1 0 ${seg>180?1:0} 1 ${x1} ${y1}Z"`;
+    return `${path} fill="${CCOL[i%6]}" stroke="#1d0d0a" stroke-width=".01"/><text x="${tx}" y="${ty}" transform="rotate(${m-90} ${tx} ${ty})" text-anchor="middle" dominant-baseline="middle" font-size=".13" font-weight="800" fill="#1d0d0a">${esc(nameOf(id).slice(0,12))}</text>`}).join('');
+  const fin=360*6-(idx*seg+seg/2);
+  return `<div style="position:relative;width:min(${size}px,90vw);margin:auto"><div style="position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border:16px solid transparent;border-top:28px solid var(--ink);z-index:2"></div>
+  <svg viewBox="-1.05 -1.05 2.1 2.1" style="width:100%;display:block"><g id="wh" data-fin="${fin}" style="transition:transform ${SPIN-1.5}s cubic-bezier(.12,.7,.15,1);transform:rotate(0deg)">${sl}</g><circle r=".1" fill="#1d0d0a"/></svg></div>`;
+}
+function spinWheel(){const g=$('wh');if(g)requestAnimationFrame(()=>requestAnimationFrame(()=>{g.style.transform=`rotate(${g.dataset.fin}deg)`}))}
 
 // ---------------- HOST ----------------
 function renderHost(){
@@ -190,21 +201,25 @@ function renderHost(){
     <p>Escanea el código QR o abre el link desde tu celular, escribe tu nombre y espera a que empiece el juego.</p>
     <div id="lobby" class="row"></div>
     <div class="row"><label for="turns"><b>Turnos por jugador</b></label><select id="turns" style="width:auto">${[1,2,3].map(n=>`<option ${n===turnsEach?'selected':''}>${n}</option>`).join('')}</select>
-    <button id="start" ${ps.length?'':'disabled'}>Empezar partida</button></div>
+    <button id="start" ${ps.length?'':'disabled'}>Empezar partida</button><button class="ghost" id="clearp">Borrar participantes</button></div>
     <p class="mut" id="est"></p>
     <details><summary><b>Cómo se juega</b></summary><ul class="rules">
-    <li>En cada turno, un capitán elige una casilla del tablero (categoría y puntaje).</li>
-    <li>Todos responden la pregunta en 20 segundos. Mientras más rápido, más puntos extra.</li>
-    <li>El capitán gana el doble si acierta. Hay 2 casillas doradas escondidas que duplican los puntos para todos.</li>
+    <li>En cada turno, la ruleta escoge al azar a un jugador (todos tienen el mismo número de turnos).</li>
+    <li>Ese jugador elige una casilla del tablero en su celular y responde la pregunta en 1 minuto. Mientras más rápido, más puntos extra.</li>
+    <li>Hay 2 casillas doradas escondidas que duplican los puntos.</li>
     <li>Al final se muestra el podio con las posiciones.</li></ul></details>`;
+  }else if(ph==='spin'){
+    st=`<div class="row"><h2>¿A quién le toca?</h2><span class="mut" style="margin-inline-start:auto">Pregunta ${S.step+1} de ${S.total}</span></div>${wheel(380)}<p class="big" id="spinres" style="font-size:30px;text-align:center;visibility:hidden">¡Le toca a ${esc(nameOf(cap()))}!</p>`;
   }else if(ph==='pick'){
     st=`<div class="row"><h2>Turno de ${esc(nameOf(cap()))}</h2><span class="mut" style="margin-inline-start:auto">Pregunta ${S.step+1} de ${S.total}</span></div>
-    <p class="mut">El capitán elige una casilla en su celular (o tócala aquí). Si nadie elige en ${PDUR} s, se escoge una al azar.</p>${timerBar()}${board(true)}`;
+    <p class="mut">${esc(nameOf(cap()))} elige una casilla en su celular (o tócala aquí).</p>${board(true)}`;
   }else if(ph==='question'){
-    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${timerBar()}${opts(-1,false,false)}<div class="row" id="answered"></div><div class="row"><button class="ghost" id="close">Cerrar respuestas</button></div>`;
+    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${timerBar()}${opts(-1,false,false)}<p class="mut">Esperando la respuesta de <b>${esc(nameOf(cap()))}</b> desde su celular…</p><div class="row"><button class="ghost" id="close">Cerrar sin respuesta</button></div>`;
+  }else if(ph==='answered'){
+    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${opts(S.ac??-1,false,false)}<p class="msg big" style="font-size:28px">¡${esc(nameOf(cap()))} respondió${S.ac!=null?' la opción '+L[S.ac]:''} en ${Math.round((S.at||0)/1000)} s!</p><div class="row"><button id="close">Revelar respuesta</button></div>`;
   }else if(ph==='reveal'){
-    const ok=S.order.filter(id=>S.res&&S.res[id]&&S.res[id].ok).length;
-    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${opts(-1,true,false)}<p class="big" style="font-size:26px">${ok} de ${S.order.length} acertaron</p>
+    const r=S.res&&S.res[cap()]||{};
+    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${opts(r.c??-1,true,false)}<p class="big" style="font-size:30px;color:${r.ok?'var(--ok)':'var(--bad)'}">${r.ok?`¡Correcto! ${esc(nameOf(cap()))} gana ${r.pts} puntos`:(r.c==null?`${esc(nameOf(cap()))} no respondió a tiempo`:`Incorrecto, ${esc(nameOf(cap()))} no suma puntos`)}</p>
     <div class="row"><button id="next">${S.step+1>=S.total?'Ver resultados finales':'Siguiente turno'}</button><label class="row"><input type="checkbox" id="auto" style="width:24px;min-height:24px" ${autoNext?'checked':''}> Avanzar solo</label></div>`;
   }else if(ph==='final'){
     st=`<h2 class="hero">¡Resultados finales!</h2>${podium()}${lb(false)}`;
@@ -220,13 +235,13 @@ function renderHost(){
   else if(typeof QRCode==='function'){try{new QRCode($('qr'),{text:LINK,width:220,height:220,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}
   else $('qr').textContent='Código QR no disponible: comparte el link.';
   updateHostLive();
+  if(ph==='spin')spinWheel();
 }
 function updateHostLive(){
   const ps=players();
   if($('lobby'))$('lobby').innerHTML=ps.length?ps.map(p=>`<span class="chip on">${esc(p.name)}</span>`).join(''):'<span class="mut">Aún no hay jugadores conectados.</span>';
   if($('start'))$('start').disabled=!ps.length;
-  if($('est')){const n=Math.min(ps.length*turnsEach,MAXT);$('est').textContent=ps.length?`${n} preguntas, unos ${Math.ceil(n*55/60)} minutos.`:''}
-  if($('answered')&&S.order)$('answered').innerHTML=S.order.map(id=>{const a=P[id]&&P[id].ans;const d=a&&a.q===S.qn;return `<span class="chip${d?' on':''}">${esc(nameOf(id))}</span>`}).join('');
+  if($('est')){const n=Math.min(ps.length*turnsEach,MAXT);$('est').textContent=ps.length?`${n} preguntas, unos ${Math.ceil(n*75/60)} minutos.`:''}
 }
 function save(n,noHist){
   if(!noHist&&S){HIST.push(S);if(HIST.length>40)HIST.shift()}
@@ -244,7 +259,10 @@ function startGame(){
   const ps=shuffle(players());if(!ps.length)return;
   const all=[];for(let c=0;c<6;c++)for(let l=1;l<=4;l++)all.push(tid(c,l));
   const names={},scores={};ps.forEach(p=>{names[p.id]=p.name;scores[p.id]=0});
-  save({gid:S.gid,phase:'pick',order:ps.map(p=>p.id),names,scores,step:0,total:Math.min(ps.length*turnsEach,MAXT),used:[],goldTiles:shuffle(all).slice(0,2),pn:rnd()});
+  const ids=ps.map(p=>p.id);let queue=[];
+  for(let r=0;r<turnsEach;r++){let q=shuffle(ids);if(queue.length&&q.length>1&&q[0]===queue[queue.length-1])q.push(q.shift());queue=queue.concat(q)}
+  queue=queue.slice(0,MAXT);
+  save({gid:S.gid,phase:'spin',order:ids,queue,names,scores,step:0,total:queue.length,used:[],goldTiles:shuffle(all).slice(0,2),pn:rnd()});
 }
 function choose(t){
   if(!S||S.phase!=='pick'||(S.used||[]).includes(t))return;
@@ -255,27 +273,28 @@ function choose(t){
   save({...S,qn:rnd(),phase:'question',tile:t,cat:c,lvl:l,qid,perm:shuffle([0,1,2,3]),gold:(S.goldTiles||[]).includes(t),used:[...(S.used||[]),t],res:null});
 }
 function reveal(){
-  if(!S||S.phase!=='question')return;
+  if(!S||(S.phase!=='question'&&S.phase!=='answered'))return;
   const ci=correctIdx(),base=S.lvl*100,c=cap(),scores={...S.scores},res={},D=QDUR*1000;
-  S.order.forEach(id=>{const a=P[id]&&P[id].ans,ans=a&&a.q===S.qn?a.c:null,ok=ans===ci;
-    const t=H.arr[id]??D,bonus=Math.round(base*.5*Math.max(0,1-t/D));
-    const pts=ok?(base+bonus)*(id===c?2:1)*(S.gold?2:1):0;scores[id]=(scores[id]||0)+pts;res[id]={ok,pts,c:ans}});
+  const ans=S.phase==='answered'?S.ac:null,ok=ans!=null&&ans===ci;
+  const t=S.at??D,bonus=Math.round(base*.5*Math.max(0,1-t/D));
+  const pts=ok?(base+bonus)*(S.gold?2:1):0;scores[c]=(scores[c]||0)+pts;res[c]={ok,pts,c:ans};
   save({...S,phase:'reveal',scores,res});
 }
 function next(){
   if(!S||S.phase!=='reveal')return;
   const step=S.step+1;
-  save(step>=S.total?{...S,phase:'final'}:{...S,phase:'pick',step,res:null,pn:rnd()});
+  save(step>=S.total?{...S,phase:'final'}:{...S,phase:'spin',step,res:null,ac:null,at:null,pn:rnd()});
 }
 function hostTick(){
   if(!S||!stateLoaded)return;
   const el=Date.now()-phaseAt,k=S.phase+S.step;
   if(S.phase==='pick'){const c=cap(),p=P[c]&&P[c].pick;
-    if(p&&p.q===S.pn)return choose(p.t);
-    if(el>PDUR*1000&&H.done!==k){H.done=k;const free=[];for(let c=0;c<6;c++)for(let l=1;l<=4;l++)if(!(S.used||[]).includes(tid(c,l)))free.push(tid(c,l));choose(free[Math.random()*free.length|0])}}
-  if(S.phase==='question'){
-    S.order.forEach(id=>{const a=P[id]&&P[id].ans;if(a&&a.q===S.qn&&H.arr[id]==null)H.arr[id]=el});
-    if(el>QDUR*1000||S.order.every(id=>H.arr[id]!=null))reveal();}
+    if(p&&p.q===S.pn)return choose(p.t);}
+  if(S.phase==='spin'){if(el>(SPIN-1.5)*1000&&$('spinres'))$('spinres').style.visibility='visible';
+    if(el>(SPIN+1.5)*1000&&H.done!==k){H.done=k;save({...S,phase:'pick'})}}
+  if(S.phase==='question'){const a=P[cap()]&&P[cap()].ans;
+    if(a&&a.q===S.qn)return save({...S,phase:'answered',ac:a.c,at:el});
+    if(el>QDUR*1000)reveal();}
   if(S.phase==='reveal'&&autoNext&&el>RDUR*1000)next();
 }
 
@@ -292,17 +311,20 @@ function renderPlayer(){
     <form id="join" class="row"><input id="nm" maxlength="20" autocomplete="nickname" placeholder="Tu nombre" value="${esc(myDoc&&myDoc.name||'')}" required><button>Entrar</button></form><p class="mut">Tu nombre y tus puntos se muestran a los demás jugadores.</p>`;
   else if(ph==='lobby')st=`<h2 class="hero">¡Listo, ${esc(myDoc.name)}!</h2><p>Espera a que el anfitrión empiece la partida.</p><div id="lobby" class="row"></div><button class="ghost" id="rename">Cambiar nombre</button>`;
   else if(!inGame)st=`<h2 class="hero">Partida en curso</h2><p>Esta partida ya empezó. Podrás unirte en la próxima.</p>${lb(false)}`;
+  else if(ph==='spin')st=`<h2 class="hero">Girando la ruleta…</h2><p>Mira la pantalla principal para saber a quién le toca.</p>${wheel(300)}`;
   else if(ph==='pick'){const mine=cap()===me;
-    st=mine?`<h2 class="hero">¡Es tu turno, capitán!</h2><p>Elige una casilla. Si aciertas ganas el doble.</p>${timerBar()}${board(true)}`
-      :`<h2>${esc(nameOf(cap()))} está eligiendo…</h2><p class="mut">Prepárate para responder.</p>${board(false)}`;}
-  else if(ph==='question'){const a=myDoc&&myDoc.ans,sel=a&&a.q===S.qn?a.c:-1;
-    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${timerBar()}${opts(sel,false,sel<0)}<p class="mut" id="sent">${sel<0?'Toca tu respuesta.':'Respuesta enviada. Espera a los demás.'}</p>`;}
-  else if(ph==='reveal'){const r=S.res&&S.res[me]||{};
-    st=`<p class="big res" style="color:${r.ok?'var(--ok)':'var(--bad)'}">${r.ok?'¡Correcto! +'+r.pts:(r.c==null?'Sin respuesta':'Incorrecto')}</p>${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${opts(r.c??-1,true,false)}${lb(true)}`;}
+    st=mine?`<h2 class="hero">¡Te tocó, ${esc(nameOf(me))}!</h2><p>Elige una casilla. Luego tendrás 1 minuto para responder.</p>${board(true)}`
+      :`<h2>Le tocó a ${esc(nameOf(cap()))}</h2><p class="mut">Está eligiendo una casilla.</p>${board(false)}`;}
+  else if(ph==='question'||ph==='answered'){const mine=cap()===me,a=myDoc&&myDoc.ans,sel=mine&&a&&a.q===S.qn?a.c:(ph==='answered'?S.ac:-1);
+    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${ph==='question'?timerBar():''}${opts(sel??-1,false,mine&&ph==='question'&&sel<0)}<p class="mut" id="sent">${mine?(sel<0?'Toca tu respuesta.':'Respuesta enviada. Mira la pantalla principal.'):(ph==='answered'?esc(nameOf(cap()))+' ya respondió. Mira la pantalla principal.':esc(nameOf(cap()))+' está respondiendo…')}</p>`;}
+  else if(ph==='reveal'){const r=S.res&&S.res[cap()]||{},mine=cap()===me;
+    const msg=mine?(r.ok?'¡Correcto! +'+r.pts:(r.c==null?'Sin respuesta':'Incorrecto')):(r.ok?esc(nameOf(cap()))+' acertó (+'+r.pts+')':esc(nameOf(cap()))+(r.c==null?' no respondió':' falló'));
+    st=`<p class="big res" style="font-size:34px;color:${r.ok?'var(--ok)':'var(--bad)'}">${msg}</p>${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${opts(r.c??-1,true,false)}${lb(true)}`;}
   else if(ph==='final'){const pos=ranking().findIndex(r=>r.id===me)+1;
     st=`<h2 class="hero">${pos===1?'¡Ganaste!':'Quedaste en el puesto '+pos}</h2>${podium()}${lb(false)}`;}
   main.innerHTML=`<section class="card stage">${st}${err?`<p class="msg">${esc(err)}</p>`:''}${ownerView?'<a href="#" class="link" id="tohost">← Volver a la pantalla del anfitrión</a>':''}</section>`;
   updatePlayerLive();
+  if(ph==='spin')spinWheel();
 }
 function updatePlayerLive(){
   if($('lobby'))$('lobby').innerHTML=players().map(p=>`<span class="chip on">${esc(p.name)}</span>`).join('');
@@ -327,7 +349,7 @@ function onStateChange(){
 }
 function tick(){
   const b=$('bar');
-  if(b&&S){const d=S.phase==='pick'?PDUR:QDUR;b.style.width=Math.max(0,100-(Date.now()-phaseAt)/(d*10))+'%'}
+  if(b&&S){const left=Math.max(0,QDUR-(Date.now()-phaseAt)/1000);b.style.width=(left/QDUR*100)+'%';if($('secs'))$('secs').textContent=Math.ceil(left)}
   if(isHost)hostTick();
 }
 setInterval(tick,250);
@@ -335,6 +357,7 @@ setInterval(tick,250);
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,a');if(!t)return;
   if(t.id==='newg')return newGame();
+  if(t.id==='clearp'){P={};LS.set('players',P);return newGame()}
   if(t.id==='back')return back();
   if(t.id==='tohost'){e.preventDefault();location.hash='';return}
   if(t.id==='start')return startGame();
@@ -346,7 +369,7 @@ document.addEventListener('click',e=>{
     if(isHost)return choose(t.dataset.tile);
     if(cap()===me&&S.phase==='pick'){myDoc={...myDoc,pick:{q:S.pn,t:t.dataset.tile}};document.querySelectorAll('.tile').forEach(x=>x.disabled=true);t.classList.add('pick');writeMe()}
     return}
-  if(t.dataset.opt!=null&&!isHost&&S&&S.phase==='question'){
+  if(t.dataset.opt!=null&&!isHost&&S&&S.phase==='question'&&cap()===me){
     const c=+t.dataset.opt;myDoc={...myDoc,ans:{q:S.qn,c}};writeMe();onStateChange()}
 });
 document.addEventListener('change',e=>{

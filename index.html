@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -178,18 +178,18 @@ function board(clickable){
 function lb(showDelta){
   return `<ol class="lb">${ranking().map((r,i)=>`<li class="${r.id===me?'me':''}"><span class="n">${i+1}</span><span>${esc(r.name)}</span>${showDelta&&S.res&&S.res[r.id]&&S.res[r.id].pts?`<span class="d">+${S.res[r.id].pts}</span>`:''}<span class="s">${r.s}</span></li>`).join('')}</ol>`;
 }
-const PRIZES=['¡Ha ganado un viaje a las Bahamas gratis, ida y vuelta… en bicicleta! Incluye un termo de tinto y bloqueador para todo el camino.',
- 'Gana una cena romántica para dos en la cocineta de la oficina, con tinto recalentado desde las 7 a. m. y galletas del cajón de la recepción.',
- 'Gana un código de barras GS1 tatuado en la frente: nunca más pasará desapercibido en la caja del supermercado. ¡Escaneo garantizado!'];
+const PRIZES=['You have won a free round trip to the Bahamas… by bicycle! Includes a thermos of coffee and sunscreen for the whole ride.',
+ 'You win a romantic dinner for two in the office kitchenette, with coffee reheated since 7 a.m. and cookies from the reception drawer.',
+ 'You win a GS1 barcode tattooed on your forehead: you will never go unnoticed at the supermarket checkout again. Scanning guaranteed!'];
 function podium(){
-  const r=ranking(),o=[r[1],r[0],r[2]],cl=['p2','p1','p3'],pl=['2.º','1.º','3.º'];
+  const r=ranking(),o=[r[1],r[0],r[2]],cl=['p2','p1','p3'],pl=['2nd','1st','3rd'];
   const conf=Array.from({length:70},(_,i)=>`<i style="left:${(Math.random()*100).toFixed(1)}%;background:${CCOL[i%6]};animation-delay:${(2.6+Math.random()*2.5).toFixed(2)}s;animation-duration:${(2.5+Math.random()*2).toFixed(2)}s;transform:rotate(${Math.random()*360|0}deg)"></i>`).join('');
   return `<div class="confetti" aria-hidden="true">${conf}</div><div class="podium">${o.map((x,i)=>x?`<div class="${cl[i]}"><span class="big">${pl[i]}</span>${esc(x.name)}<br>${x.s} pts</div>`:'<span></span>').join('')}</div>
-  <div class="prizes">${r.slice(0,3).map((x,i)=>`<div class="prize" style="animation-delay:${[3,3.6,4.2][i]}s"><b class="big">${['1.er','2.º','3.er'][i]} lugar · ${esc(x.name)}</b><p>${PRIZES[i]}</p></div>`).join('')}</div>`;
+  <div class="prizes">${r.slice(0,3).map((x,i)=>`<div class="prize" style="animation-delay:${[3,3.6,4.2][i]}s"><b class="big">${['1st','2nd','3rd'][i]} place · ${esc(x.name)}</b><p>${PRIZES[i]}</p></div>`).join('')}</div>`;
 }
 function qHead(){
   const c=S.cat,base=S.lvl*100;
-  return `<div class="row"><span class="badge" style="background:${CCOL[c]}">${esc(CATS[c])} · ${base}</span>${S.gold?'<span class="badge gold">Casilla dorada: puntos x2</span>':''}<span class="mut">Responde <b>${esc(nameOf(cap()))}</b></span><span class="mut" style="margin-inline-start:auto">Pregunta ${S.step+1} de ${S.total}</span></div>`;
+  return `<div class="row"><span class="badge" style="background:${CCOL[c]}">${esc(CATS[c])} · ${base}</span>${S.gold?'<span class="badge gold">Golden tile: double points</span>':''}<span class="mut">Answering: <b>${esc(nameOf(cap()))}</b></span><span class="mut" style="margin-inline-start:auto">Question ${S.step+1} of ${S.total}</span></div>`;
 }
 function opts(sel,reveal,clickable){
   const ci=correctIdx(),q=BANK[S.qid];
@@ -215,52 +215,52 @@ function renderHost(){
   const ps=players(),ph=S?S.phase:'none';
   let st='';
   if(!S||ph==='lobby'){
-    st=`<h2 class="hero">¡Únete a la partida!</h2>
-    <p>Escanea el código QR o abre el link desde tu celular, escribe tu nombre y espera a que empiece el juego.</p>
+    st=`<h2 class="hero">Join the game!</h2>
+    <p>Scan the QR code or open the link on your phone, type your name and wait for the game to start.</p>
     <div id="lobby" class="row"></div>
-    <div class="row"><label for="turns"><b>Turnos por jugador</b></label><select id="turns" style="width:auto">${[1,2,3].map(n=>`<option ${n===turnsEach?'selected':''}>${n}</option>`).join('')}</select>
-    <button id="start" ${ps.length?'':'disabled'}>Empezar partida</button><button class="ghost" id="clearp">Borrar participantes</button></div>
+    <div class="row"><label for="turns"><b>Turns per player</b></label><select id="turns" style="width:auto">${[1,2,3].map(n=>`<option ${n===turnsEach?'selected':''}>${n}</option>`).join('')}</select>
+    <button id="start" ${ps.length?'':'disabled'}>Start game</button><button class="ghost" id="clearp">Clear players</button></div>
     <p class="mut" id="est"></p>
-    <details><summary><b>Cómo se juega</b></summary><ul class="rules">
-    <li>En cada turno, la ruleta escoge al azar a un jugador (todos tienen el mismo número de turnos).</li>
-    <li>Ese jugador elige una casilla del tablero en su celular y responde la pregunta en 1 minuto. Mientras más rápido, más puntos extra.</li>
-    <li>Hay 2 casillas doradas escondidas que duplican los puntos.</li>
-    <li>Al final se muestra el podio con las posiciones.</li></ul></details>`;
+    <details><summary><b>How to play</b></summary><ul class="rules">
+    <li>Each turn, the wheel picks a random player. Everyone answers once per round before anyone goes again.</li>
+    <li>That player picks a tile on the board from their phone and has 1 minute to answer the question. The faster the answer, the more bonus points.</li>
+    <li>There are 2 hidden golden tiles that double the points.</li>
+    <li>At the end, the podium shows the final standings.</li></ul></details>`;
   }else if(ph==='spin'){
     const R=S.order.length,rn=Math.floor(S.step/R),r0=rn*R,done=S.queue.slice(r0,S.step);
-    st=`<div class="row"><h2>¿A quién le toca?</h2><span class="mut" style="margin-inline-start:auto">Ronda ${rn+1} de ${Math.ceil(S.total/R)} · Pregunta ${S.step+1} de ${S.total}</span></div>${wheel(380)}${done.length?`<p class="mut" style="text-align:center">Ya respondieron en esta ronda: ${done.map(id=>esc(nameOf(id))).join(', ')}</p>`:''}<p class="big" id="spinres" style="font-size:30px;text-align:center;visibility:hidden">¡Le toca a ${esc(nameOf(cap()))}!</p>`;
+    st=`<div class="row"><h2>Who's next?</h2><span class="mut" style="margin-inline-start:auto">Round ${rn+1} of ${Math.ceil(S.total/R)} · Question ${S.step+1} of ${S.total}</span></div>${wheel(380)}${done.length?`<p class="mut" style="text-align:center">Already answered this round: ${done.map(id=>esc(nameOf(id))).join(', ')}</p>`:''}<p class="big" id="spinres" style="font-size:30px;text-align:center;visibility:hidden">It's ${esc(nameOf(cap()))}'s turn!</p>`;
   }else if(ph==='pick'){
-    st=`<div class="row"><h2>Turno de ${esc(nameOf(cap()))}</h2><span class="mut" style="margin-inline-start:auto">Pregunta ${S.step+1} de ${S.total}</span></div>
-    <p class="mut">${esc(nameOf(cap()))} elige una casilla en su celular (o tócala aquí).</p>${board(true)}`;
+    st=`<div class="row"><h2>${esc(nameOf(cap()))}'s turn</h2><span class="mut" style="margin-inline-start:auto">Question ${S.step+1} of ${S.total}</span></div>
+    <p class="mut">${esc(nameOf(cap()))} is choosing a tile on their phone (or tap one here).</p>${board(true)}`;
   }else if(ph==='question'){
-    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${timerBar()}${opts(-1,false,false)}<p class="mut">Esperando la respuesta de <b>${esc(nameOf(cap()))}</b> desde su celular…</p><div class="row"><button class="ghost" id="close">Cerrar sin respuesta</button></div>`;
+    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${timerBar()}${opts(-1,false,false)}<p class="mut">Waiting for <b>${esc(nameOf(cap()))}</b> to answer on their phone…</p><div class="row"><button class="ghost" id="close">Close without an answer</button></div>`;
   }else if(ph==='answered'){
-    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${opts(S.ac??-1,false,false)}<p class="msg big" style="font-size:28px">¡${esc(nameOf(cap()))} respondió${S.ac!=null?' la opción '+L[S.ac]:''} en ${Math.round((S.at||0)/1000)} s!</p><div class="row"><button id="close">Revelar respuesta</button></div>`;
+    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${opts(S.ac??-1,false,false)}<p class="msg big" style="font-size:28px">${esc(nameOf(cap()))} answered${S.ac!=null?' option '+L[S.ac]:''} in ${Math.round((S.at||0)/1000)} s!</p><div class="row"><button id="close">Reveal answer</button></div>`;
   }else if(ph==='reveal'){
     const r=S.res&&S.res[cap()]||{};
-    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${opts(r.c??-1,true,false)}<p class="big" style="font-size:30px;color:${r.ok?'var(--ok)':'var(--bad)'}">${r.ok?`¡Correcto! ${esc(nameOf(cap()))} gana ${r.pts} puntos`:(r.c==null?`${esc(nameOf(cap()))} no respondió a tiempo`:`Incorrecto, ${esc(nameOf(cap()))} no suma puntos`)}</p>
-    <div class="row"><button id="next">${S.step+1>=S.total?'Ver resultados finales':'Siguiente turno'}</button><label class="row"><input type="checkbox" id="auto" style="width:24px;min-height:24px" ${autoNext?'checked':''}> Avanzar solo</label></div>`;
+    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${opts(r.c??-1,true,false)}<p class="big" style="font-size:30px;color:${r.ok?'var(--ok)':'var(--bad)'}">${r.ok?`Correct! ${esc(nameOf(cap()))} wins ${r.pts} points`:(r.c==null?`${esc(nameOf(cap()))} ran out of time`:`Wrong answer, no points for ${esc(nameOf(cap()))}`)}</p>
+    <div class="row"><button id="next">${S.step+1>=S.total?'See final results':'Next turn'}</button><label class="row"><input type="checkbox" id="auto" style="width:24px;min-height:24px" ${autoNext?'checked':''}> Auto-advance</label></div>`;
   }else if(ph==='final'){
-    st=`<h2 class="hero">¡Resultados finales!</h2>${podium()}${lb(false)}`;
+    st=`<h2 class="hero">Final results!</h2>${podium()}${lb(false)}`;
   }
   main.innerHTML=`<section class="card stage">${st}${err?`<p class="msg">${esc(err)}</p>`:''}</section>
   <aside class="card" style="display:grid;gap:14px;align-content:start">
-    <h3 style="font-size:24px">Conéctate</h3><div class="qr" id="qr"></div>
-    <div class="link">${esc(LINK)}</div><div class="mut" id="net" style="font-size:14px"></div><button class="ghost" id="copy">Copiar link</button>
-    ${S&&S.order&&ph!=='lobby'?`<h3 style="font-size:24px">Posiciones</h3>${lb(ph==='reveal')}`:''}
-    <div class="row">${S?`<button class="ghost" id="back" ${HIST.length?'':'disabled'} title="Vuelve al tablero o a la sala anterior y deshace los puntos de esa pregunta">← Retroceder</button>`:''}<button class="ghost" id="newg">${S?'Nueva partida':'Abrir sala'}</button></div>
+    <h3 style="font-size:24px">Join</h3><div class="qr" id="qr"></div>
+    <div class="link">${esc(LINK)}</div><div class="mut" id="net" style="font-size:14px"></div><button class="ghost" id="copy">Copy link</button>
+    ${S&&S.order&&ph!=='lobby'?`<h3 style="font-size:24px">Standings</h3>${lb(ph==='reveal')}`:''}
+    <div class="row">${S?`<button class="ghost" id="back" ${HIST.length?'':'disabled'} title="Goes back to the previous board or lobby and undoes the points of that question">← Back</button>`:''}<button class="ghost" id="newg">${S?'New game':'Open room'}</button></div>
   </aside>`;
-  if(!LINK)$('qr').textContent='Preparando el código de la sala…';
+  if(!LINK)$('qr').textContent='Preparing the room code…';
   else if(typeof QRCode==='function'){try{new QRCode($('qr'),{text:LINK,width:220,height:220,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}
-  else $('qr').textContent='Código QR no disponible: comparte el link.';
+  else $('qr').textContent='QR code unavailable: share the link.';
   updateHostLive();
   if(ph==='spin')spinWheel();
 }
 function updateHostLive(){
   const ps=players();
-  if($('lobby'))$('lobby').innerHTML=ps.length?ps.map(p=>`<span class="chip on">${esc(p.name)}</span>`).join(''):'<span class="mut">Aún no hay jugadores conectados.</span>';
+  if($('lobby'))$('lobby').innerHTML=ps.length?ps.map(p=>`<span class="chip on">${esc(p.name)}</span>`).join(''):'<span class="mut">No players have joined yet.</span>';
   if($('start'))$('start').disabled=!ps.length;
-  if($('est')){const n=Math.min(ps.length*turnsEach,MAXT);$('est').textContent=ps.length?`${n} preguntas, unos ${Math.ceil(n*75/60)} minutos.`:''}
+  if($('est')){const n=Math.min(ps.length*turnsEach,MAXT);$('est').textContent=ps.length?`${n} questions, about ${Math.ceil(n*75/60)} minutes.`:''}
 }
 function save(n,noHist){
   if(!noHist&&S){HIST.push(S);if(HIST.length>40)HIST.shift()}
@@ -322,26 +322,26 @@ function renderPlayer(){
   main.className='';
   const ph=S?S.phase:'none',joined=myDoc&&S&&myDoc.gid===S.gid&&myDoc.name,inGame=S&&S.order&&S.order.includes(me);
   let st='';
-  if(!joinId)st=`<h2 class="hero">Falta el código de la sala</h2><p>Escanea el QR que aparece en la pantalla del anfitrión.</p>`;
-  else if(!connected)st=`<h2 class="hero">Conectando con la sala…</h2><p class="mut">Si esto tarda más de 20 segundos, revisa que la pantalla del anfitrión siga abierta y vuelve a escanear el QR.</p><p class="mut" id="net"></p>`;
-  else if(!canWrite)st=`<h2 class="hero">Solo lectura</h2><p>Tu acceso a esta página no permite jugar. Pide al anfitrión que te comparta la página con permiso de <b>Colaborador</b>.</p>`;
-  else if(!S)st=`<h2 class="hero">Sala cerrada</h2><p>El anfitrión aún no ha abierto la sala. Espera un momento en esta pantalla.</p>`;
-  else if(ph==='lobby'&&!joined)st=`<h2 class="hero">¡Bienvenido a Word Rally!</h2><p>Escribe tu nombre para entrar a la sala <b>${esc(S.gid)}</b>.</p>
-    <form id="join" class="row"><input id="nm" maxlength="20" autocomplete="nickname" placeholder="Tu nombre" value="${esc(myDoc&&myDoc.name||'')}" required><button>Entrar</button></form><p class="mut">Tu nombre y tus puntos se muestran a los demás jugadores.</p>`;
-  else if(ph==='lobby')st=`<h2 class="hero">¡Listo, ${esc(myDoc.name)}!</h2><p>Espera a que el anfitrión empiece la partida.</p><div id="lobby" class="row"></div><button class="ghost" id="rename">Cambiar nombre</button>`;
-  else if(!inGame)st=`<h2 class="hero">Partida en curso</h2><p>Esta partida ya empezó. Podrás unirte en la próxima.</p>${lb(false)}`;
-  else if(ph==='spin')st=`<h2 class="hero">Girando la ruleta…</h2><p>Mira la pantalla principal para saber a quién le toca.</p>${wheel(300)}`;
+  if(!joinId)st=`<h2 class="hero">The room code is missing</h2><p>Scan the QR code shown on the host screen.</p>`;
+  else if(!connected)st=`<h2 class="hero">Connecting to the room…</h2><p class="mut">If this takes more than 20 seconds, check that the host screen is still open and scan the QR code again.</p><p class="mut" id="net"></p>`;
+  else if(!canWrite)st=`<h2 class="hero">Read only</h2><p>You can't play from this page.</p>`;
+  else if(!S)st=`<h2 class="hero">Room closed</h2><p>The host hasn't opened the room yet. Please wait on this screen.</p>`;
+  else if(ph==='lobby'&&!joined)st=`<h2 class="hero">Welcome to Word Rally!</h2><p>Type your name to join room <b>${esc(S.gid)}</b>.</p>
+    <form id="join" class="row"><input id="nm" maxlength="20" autocomplete="nickname" placeholder="Your name" value="${esc(myDoc&&myDoc.name||'')}" required><button>Join</button></form><p class="mut">Your name and score are shown to the other players.</p>`;
+  else if(ph==='lobby')st=`<h2 class="hero">You're in, ${esc(myDoc.name)}!</h2><p>Wait for the host to start the game.</p><div id="lobby" class="row"></div><button class="ghost" id="rename">Change name</button>`;
+  else if(!inGame)st=`<h2 class="hero">Game in progress</h2><p>This game has already started. You can join the next one.</p>${lb(false)}`;
+  else if(ph==='spin')st=`<h2 class="hero">Spinning the wheel…</h2><p>Watch the main screen to see who's next.</p>${wheel(300)}`;
   else if(ph==='pick'){const mine=cap()===me;
-    st=mine?`<h2 class="hero">¡Te tocó, ${esc(nameOf(me))}!</h2><p>Elige una casilla. Luego tendrás 1 minuto para responder.</p>${board(true)}`
-      :`<h2>Le tocó a ${esc(nameOf(cap()))}</h2><p class="mut">Está eligiendo una casilla.</p>${board(false)}`;}
+    st=mine?`<h2 class="hero">It's your turn, ${esc(nameOf(me))}!</h2><p>Pick a tile. Then you'll have 1 minute to answer.</p>${board(true)}`
+      :`<h2>It's ${esc(nameOf(cap()))}'s turn</h2><p class="mut">They're choosing a tile.</p>${board(false)}`;}
   else if(ph==='question'||ph==='answered'){const mine=cap()===me,a=myDoc&&myDoc.ans,sel=mine&&a&&a.q===S.qn?a.c:(ph==='answered'?S.ac:-1);
-    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${ph==='question'?timerBar():''}${opts(sel??-1,false,mine&&ph==='question'&&sel<0)}<p class="mut" id="sent">${mine?(sel<0?'Toca tu respuesta.':'Respuesta enviada. Mira la pantalla principal.'):(ph==='answered'?esc(nameOf(cap()))+' ya respondió. Mira la pantalla principal.':esc(nameOf(cap()))+' está respondiendo…')}</p>`;}
+    st=`${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${ph==='question'?timerBar():''}${opts(sel??-1,false,mine&&ph==='question'&&sel<0)}<p class="mut" id="sent">${mine?(sel<0?'Tap your answer.':'Answer sent. Watch the main screen.'):(ph==='answered'?esc(nameOf(cap()))+' has answered. Watch the main screen.':esc(nameOf(cap()))+' is answering…')}</p>`;}
   else if(ph==='reveal'){const r=S.res&&S.res[cap()]||{},mine=cap()===me;
-    const msg=mine?(r.ok?'¡Correcto! +'+r.pts:(r.c==null?'Sin respuesta':'Incorrecto')):(r.ok?esc(nameOf(cap()))+' acertó (+'+r.pts+')':esc(nameOf(cap()))+(r.c==null?' no respondió':' falló'));
+    const msg=mine?(r.ok?'Correct! +'+r.pts:(r.c==null?'No answer':'Wrong answer')):(r.ok?esc(nameOf(cap()))+' got it right (+'+r.pts+')':esc(nameOf(cap()))+(r.c==null?' ran out of time':' got it wrong'));
     st=`<p class="big res" style="font-size:34px;color:${r.ok?'var(--ok)':'var(--bad)'}">${msg}</p>${qHead()}<p class="q">${esc(BANK[S.qid][2])}</p>${opts(r.c??-1,true,false)}${lb(true)}`;}
   else if(ph==='final'){const pos=ranking().findIndex(r=>r.id===me)+1;
-    st=`<h2 class="hero">${pos===1?'¡Ganaste!':'Quedaste en el puesto '+pos}</h2>${podium()}${lb(false)}`;}
-  main.innerHTML=`<section class="card stage">${st}${err?`<p class="msg">${esc(err)}</p>`:''}${ownerView?'<a href="#" class="link" id="tohost">← Volver a la pantalla del anfitrión</a>':''}</section>`;
+    st=`<h2 class="hero">${pos===1?'You won!':'You finished in place '+pos}</h2>${podium()}${lb(false)}`;}
+  main.innerHTML=`<section class="card stage">${st}${err?`<p class="msg">${esc(err)}</p>`:''}${ownerView?'<a href="#" class="link" id="tohost">← Back to the host screen</a>':''}</section>`;
   updatePlayerLive();
   if(ph==='spin')spinWheel();
 }
@@ -350,13 +350,13 @@ function updatePlayerLive(){
 }
 function writeMe(){
   LS.set('me',myDoc);
-  if(!pub('/p',{id:me,d:myDoc})){err='Sin conexión con la sala. Reintentando…';render()}
+  if(!pub('/p',{id:me,d:myDoc})){err='Not connected to the room. Retrying…';render()}
   else if(err){err='';render()}
 }
 
 // ---------------- common ----------------
 function render(){
-  $('code').hidden=!S;if(S)$('code').textContent='Sala '+S.gid;
+  $('code').hidden=!S;if(S)$('code').textContent='Room '+S.gid;
   (isHost?renderHost:renderPlayer)();
   if(clients.length)status();
 }
@@ -383,7 +383,7 @@ document.addEventListener('click',e=>{
   if(t.id==='next')return next();
   if(t.id==='close')return reveal();
   if(t.id==='rename'){myDoc={...myDoc,gid:''};key='';render();return}
-  if(t.id==='copy'){navigator.clipboard?.writeText(LINK).then(()=>{t.textContent='¡Copiado!'},()=>{t.textContent='Copia el link de arriba'});return}
+  if(t.id==='copy'){navigator.clipboard?.writeText(LINK).then(()=>{t.textContent='Copied!'},()=>{t.textContent='Copy the link above'});return}
   if(t.dataset.tile){
     if(isHost)return choose(t.dataset.tile);
     if(cap()===me&&S.phase==='pick'){myDoc={...myDoc,pick:{q:S.pn,t:t.dataset.tile}};document.querySelectorAll('.tile').forEach(x=>x.disabled=true);t.classList.add('pick');writeMe()}
@@ -411,7 +411,7 @@ function linkUp(onConn,onMsg){
     c.on('connect',()=>onConn(c));c.on('message',(t,m)=>{let o;try{o=JSON.parse(m.toString())}catch(e){return}onMsg(t,o)});
     c.on('close',()=>status());c.on('error',()=>{});return c});
 }
-function status(){const n=ok().length;const el=$('net');if(el)el.textContent=n?`Conectado (${n}/${BROKERS.length} servidores)`:'Sin conexión, reintentando…';
+function status(){const n=ok().length;const el=$('net');if(el)el.textContent=n?`Connected (${n}/${BROKERS.length} servers)`:'Offline, retrying…';
   if(!isHost){const was=connected;connected=n>0&&lastV>0;if(was!==connected){key='';render()}}}
 function broadcast(){
   if(!isHost||!T)return;
@@ -445,7 +445,7 @@ function startPlayer(){
   setInterval(status,3000);
   render();
 }
-if(typeof mqtt!=='object'&&typeof mqtt!=='function'){main.innerHTML='<section class="card stage"><h2 class="hero">No se pudo cargar el juego</h2><p>Recarga la página.</p></section>'}
+if(typeof mqtt!=='object'&&typeof mqtt!=='function'){main.innerHTML='<section class="card stage"><h2 class="hero">The game could not load</h2><p>Reload the page.</p></section>'}
 else if(joinId)startPlayer();else startHost();
 }
 </script>

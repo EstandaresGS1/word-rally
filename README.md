@@ -1,7 +1,7 @@
 # Word Rally · GS1 edition
 
-Juego de concurso en inglés (GS1, calidad de datos y LOGYCA) para 6-7 jugadores, ~15 minutos.
+An English quiz game about GS1 standards, data quality and LOGYCA, for 6-7 players (about 15-20 minutes).
 
-- Abre la página publicada en el computador o proyector: esa es la pantalla del anfitrión, con el código QR.
-- Los jugadores escanean el QR, escriben su nombre y juegan desde el celular. No necesitan cuenta.
-- La pantalla del anfitrión debe quedar abierta toda la partida: los celulares reciben el juego desde ella (mediante servidores MQTT públicos por WebSocket).
+- Open the published page on the computer or projector: that is the host screen, with the QR code.
+- Players scan the QR code, type their name and play from their phone. No account needed.
+- Keep the host screen open for the whole game: the phones receive the game from it (through public MQTT servers over WebSocket).
